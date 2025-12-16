@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarjeta Navideña de Rodrigo</title>
+    
+    <!-- Fuentes Elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+    
+    <!-- Librerías Externas: Tone.js (Audio) y Canvas Confetti (Efectos) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --color-navy: #001f3f;
+            --color-dorado: #ebc23d;
+            --color-dorado-brillo: #f9d77e;
+            --color-blanco: #ffffff;
+            --anim-speed: 1s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            height: 100%;
+            width: 100%;
+            font-family: 'Lato', sans-serif;
+            overflow: hidden; /* Evitar scroll durante la intro */
+            background-color: #00000000; /* fallback neutro (sin azul) */
+            color: var(--color-blanco);
+        }
+
+        /* --- Fondo con Parallaje/Zoom Sutil --- */
+        .background-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=2187&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: -2;
+            animation: backgroundZoom 30s infinite alternate ease-in-out;
+        }
+
+        @keyframes backgroundZoom {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        /* --- Marco de Luces (Decoración) --- */
+        .lights-border {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 2px solid var(--color-dorado);
+            border-radius: 15px;
+            pointer-events: none;
+            z-index: 5;
+            box-shadow: 0 0 15px var(--color-dorado);
+            animation: lightsBlink 3s infinite ease-in-out;
+        }
+
+        /* --- Efecto de Nieve (como el ejemplo) --- */
+        #snow-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @keyframes lightsBlink {
+            0%, 100% { box-shadow: 0 0 10px var(--color-dorado), inset 0 0 10px var(--color-dorado); opacity: 0.8; }
+            50% { box-shadow: 0 0 25px var(--color-dorado-brillo), inset 0 0 20px var(--color-dorado-brillo); opacity: 1; }
+        }
+
+        /* --- Contenedor Central --- */
+        .tarjeta-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- Pantalla de Bienvenida (Botón Inicial) --- */
+        #iniciar-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 31, 63, 0);
+            z-index: 50;
+            transition: opacity 0.8s ease-out;
+        }
+
+        .welcome-text {
+            font-family: 'Playfair Display', serif;
+            color: var(--color-dorado);
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            font-weight: 700;
+            -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.5);
+            text-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #iniciar-experiencia {
+            background: rgba(0, 31, 63, 0.75);
+            border: 2px solid var(--color-dorado);
+            color: var(--color-dorado);
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            font-family: 'Lato', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        #iniciar-experiencia:hover {
+            background: var(--color-dorado);
+            color: var(--color-navy);
+            box-shadow: 0 0 20px var(--color-dorado);
+        }
+
+        /* --- Contenido de la Tarjeta (Oculto inicialmente) --- */
+        .card-content {
+            opacity: 0; /* Controlado por JS */
+            width: 100%;
+        }
+
+        .titulo-navidad {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            color: var(--color-dorado);
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: scale(0.9);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Clase para animación del título */
+        .titulo-visible {
+            animation: titleReveal 1.5s forwards cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes titleReveal {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .mensaje-principal {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--color-blanco);
+            margin-bottom: 3rem;
+            min-height: 100px; /* Evitar saltos */
+        }
+
+        /* Borde/sombra para legibilidad del texto escrito */
+        #texto-maquina {
+            -webkit-text-stroke: 0.2px rgba(0, 0, 0, 0.6);
+            text-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .cursor-type {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background-color: var(--color-dorado);
+            animation: blinkCursor 0.7s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blinkCursor {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .firma {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.5rem;
+            color: var(--color-dorado);
+            margin-top: 1rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 1s ease;
+        }
+
+        .firma.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- Sección Deseo Extra --- */
+        #extra-wish-container {
+            margin-top: 2rem;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .btn-extra {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.7);
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-extra:hover {
+            border-color: var(--color-dorado);
+            color: var(--color-dorado);
+        }
+
+        .mensaje-extra {
+            margin-top: 1.5rem;
+            color: var(--color-dorado-brillo);
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: none; /* Oculto hasta clic */
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Media Queries para Móviles */
+        @media (max-width: 480px) {
+            .titulo-navidad { font-size: 2.2rem; }
+            .mensaje-principal { font-size: 1rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Capas de Fondo -->
+    <div class="background-layer"></div>
+    <div id="snow-container"></div>
+    <div class="lights-border"></div>
+
+    <div class="tarjeta-container">
+        
+        <!-- Pantalla de Inicio / Activación -->
+        <div id="iniciar-screen">
+            <div class="welcome-text">De parte de Rodrigo</div>
+            <button id="iniciar-experiencia">Abrir Tarjeta</button>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div id="contenido-tarjeta" class="card-content">
+            <h1 id="titulo" class="titulo-navidad">¡Felices Fiestas!</h1>
+            
+            <div class="mensaje-principal">
+                <span id="texto-maquina"></span><span id="cursor" class="cursor-type"></span>
+            </div>
+
+            <div id="firma" class="firma">
+                De parte de Rodrigo
+            </div>
+
+            <div id="extra-wish-container">
+                <button id="btn-descubre" class="btn-extra" onclick="revelarDeseo()">✨ Descubre el Deseo Extra</button>
+                <div id="texto-extra" class="mensaje-extra">
+                    ¡Brindemos por un año lleno de nuevos sueños y grandes logros!<br>
+                    ¡Salud!
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Configuración del Texto
+        const mensajeTexto = "Que en esta Navidad, la paz y la alegría inunden tu hogar, y que el Año Nuevo te traiga salud, amor y prosperidad en abundancia. ¡Felices fiestas para ti y tus seres queridos!";
+        
+        // Elementos DOM
+        const startScreen = document.getElementById('iniciar-screen');
+        const startBtn = document.getElementById('iniciar-experiencia');
+        const cardContent = document.getElementById('contenido-tarjeta');
+        const titulo = document.getElementById('titulo');
+        const textoMaquina = document.getElementById('texto-maquina');
+        const cursor = document.getElementById('cursor');
+        const firma = document.getElementById('firma');
+        const extraContainer = document.getElementById('extra-wish-container');
+
+        // --- Efecto de Nieve (CSS + DIVs) ---
+        function crearNieve() {
+            const container = document.getElementById('snow-container');
+            if (!container) return;
+
+            const flakesCount = 40;
+            for (let i = 0; i < flakesCount; i++) {
+                const flake = document.createElement('div');
+                flake.style.position = 'absolute';
+                flake.style.width = (Math.random() * 3 + 2) + 'px';
+                flake.style.height = flake.style.width;
+                flake.style.background = 'rgba(255, 255, 255, 0.5)';
+                flake.style.borderRadius = '50%';
+                flake.style.top = '-10px';
+                flake.style.left = (Math.random() * 100) + 'vw';
+                flake.style.animation = `caerNieve ${Math.random() * 5 + 5}s linear infinite`;
+                flake.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(flake);
+            }   
+
+            if (!document.getElementById('snow-keyframes')) {
+                const style = document.createElement('style');
+                style.id = 'snow-keyframes';
+                style.innerHTML = `@keyframes caerNieve { 0% { transform: translateY(-10px); } 100% { transform: translateY(105vh); } }`;
+                document.head.appendChild(style);
+            }
+        }
+
+        // Crear nieve apenas cargue (script está al final del body)
+        crearNieve();
+
+        // --- Lógica de Audio (Tone.js) ---
+        // Sintetizador simple para simular un sonido MIDI suave (tipo caja de música o piano eléctrico)
+        let synth;
+        
+        // Notas de "Noche de Paz" (más frases)
+        const melody = [
+            { note: "G4", dur: "4n." }, { note: "A4", dur: "8n" }, { note: "G4", dur: "4n" }, { note: "E4", dur: "2n." },
+            { note: "G4", dur: "4n." }, { note: "A4", dur: "8n" }, { note: "G4", dur: "4n" }, { note: "E4", dur: "2n." },
+            { note: "D5", dur: "2n" }, { note: "D5", dur: "4n" }, { note: "B4", dur: "2n." },
+            { note: "C5", dur: "2n" }, { note: "C5", dur: "4n" }, { note: "G4", dur: "2n." },
+
+            // Frase siguiente (continuación)
+            { note: "A4", dur: "2n" }, { note: "A4", dur: "4n" }, { note: "C5", dur: "4n." }, { note: "B4", dur: "8n" }, { note: "A4", dur: "4n" }, { note: "G4", dur: "2n." },
+            { note: "A4", dur: "2n" }, { note: "A4", dur: "4n" }, { note: "C5", dur: "4n." }, { note: "B4", dur: "8n" }, { note: "A4", dur: "4n" }, { note: "G4", dur: "2n." },
+
+            // Cierre suave (otra frase corta)
+            { note: "D5", dur: "2n" }, { note: "D5", dur: "4n" }, { note: "F#4", dur: "4n" }, { note: "D5", dur: "2n." },
+            { note: "C5", dur: "2n" }, { note: "C5", dur: "4n" }, { note: "G4", dur: "2n." }
+        ];
+
+        async function initAudio() {
+            await Tone.start();
+
+            // Evitar que se creen múltiples synths si se dispara más de una vez
+            if (synth) {
+                try { synth.releaseAll(); } catch (_) {}
+                try { synth.dispose(); } catch (_) {}
+                synth = undefined;
+            }
+            
+            // Crear sintetizador PolySynth para un sonido más rico
+            synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "triangle" },
+                envelope: {
+                    attack: 0.02,
+                    decay: 0.1,
+                    sustain: 0.3,
+                    release: 1
+                }
+            }).toDestination();
+            
+            // Bajar volumen para que sea sutil
+            synth.volume.value = -10;
+
+            const durToSeconds = (dur) => {
+                // Aprox. a 120bpm
+                if (dur === "4n.") return 0.75;
+                if (dur === "8n") return 0.25;
+                if (dur === "4n") return 0.5;
+                if (dur === "2n") return 1;
+                if (dur === "2n.") return 1.5;
+                return 0.5;
+            };
+
+            let now = Tone.now();
+            let timeOffset = 0;
+
+            // Reproducir la melodía completa (sin repetir)
+            melody.forEach((item) => {
+                synth.triggerAttackRelease(item.note, item.dur, now + timeOffset);
+                timeOffset += (durToSeconds(item.dur) * 0.8);
+            });
+        }
+
+        // --- Secuencia de Animación ---
+        startBtn.addEventListener('click', async () => {
+            // 1. Iniciar Audio (Requiere interacción usuario)
+            try {
+                await initAudio();
+            } catch (e) {
+                console.log("Audio no soportado o bloqueado", e);
+            }
+
+            // 2. Ocultar botón y fondo oscuro
+            startScreen.style.opacity = '0';
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+                cardContent.style.opacity = '1';
+                iniciarSecuenciaVisual();
+            }, 800);
+        });
+
+        function iniciarSecuenciaVisual() {
+            // 3. 800ms (ya pasado en el fadeout): Mostrar Título
+            titulo.classList.add('titulo-visible');
+
+            // 4. +1500ms: Typing Effect del Mensaje
+            setTimeout(() => {
+                typeWriter(mensajeTexto, 0);
+            }, 1500);
+        }
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                textoMaquina.innerHTML += text.charAt(i);
+                // Velocidad de escritura variable para realismo
+                let speed = Math.random() * 50 + 30; 
+                setTimeout(() => typeWriter(text, i + 1), speed);
+            } else {
+                // Terminado de escribir
+                cursor.style.display = 'none'; // Ocultar cursor
+                mostrarFirma();
+            }
+        }
+
+        function mostrarFirma() {
+            // 5. Mostrar Firma fade-in
+            firma.classList.add('visible');
+            
+            // Mostrar botón extra poco después
+            setTimeout(() => {
+                extraContainer.style.opacity = '1';
+            }, 1000);
+        }
+
+        // --- Lógica del Deseo Extra ---
+        window.revelarDeseo = function() {
+            const btn = document.getElementById('btn-descubre');
+            const textoExtra = document.getElementById('texto-extra');
+            
+            // Ocultar botón
+            btn.style.display = 'none';
+            // Mostrar texto
+            textoExtra.style.display = 'block';
+
+            // Efecto Confeti (Explosión Dorada)
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#d4af37', '#ffffff', '#f9d77e'],
+                disableForReducedMotion: true
+            });
+            
+            // Efecto de brillo de estrellas (Simple confeti secundario)
+            setTimeout(() => {
+                confetti({
+                    particleCount: 50,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#d4af37']
+                });
+                confetti({
+                    particleCount: 50,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#d4af37']
+                });
+            }, 250);
+        };
+
+    </script>
+</body>
+</html>
